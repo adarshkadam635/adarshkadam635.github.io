@@ -16,6 +16,27 @@ export const profile = {
   }
 };
 
+export const caseStudies = [
+  {
+    projectId: 'neural-metrics',
+    challenge: 'Compare sentiment models fairly and make their evaluation understandable beyond a notebook.',
+    approach: 'Pinned and cleaned TweetEval data, trained dense, CNN, and LSTM models, then built an interactive dashboard for held-out results and browser inference.',
+    outcome: 'The CNN reached 59.14% test accuracy, while the LSTM led on test macro F1 at 0.5804.'
+  },
+  {
+    projectId: 'enterpriseone',
+    challenge: 'Connect manufacturing, quality, inventory, and dispatch workflows in one accountable system.',
+    approach: 'Built role-based Django workspaces with process routing, server-side quality gates, approvals, and an audit trail.',
+    outcome: 'A live platform now connects production orders through inspection, packing, and dispatch.'
+  },
+  {
+    projectId: 'plant-disease',
+    challenge: 'Help classify agricultural plant diseases from images.',
+    approach: 'Developed a ResNet-9 model and deployed inference through FastAPI and ONNX Runtime.',
+    outcome: 'Achieved 94.5% diagnostic accuracy on the project evaluation.'
+  }
+] as const;
+
 export const stats = [
   { value: '40%', label: 'Manual operational workload reduction' },
   { value: '94.5%', label: 'Plant disease classification accuracy' },
