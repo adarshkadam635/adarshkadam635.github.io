@@ -9,6 +9,10 @@ const sources = [
   'art/moon-hero.webp',
   'art/scenic-hero.webp',
   'art/developer-studio.webp',
+  'previews/mcs.webp',
+  'previews/mhow-organics.webp',
+  'previews/sinkin.webp',
+  'previews/reinstate-labs.webp',
   'previews/plant-disease.jpg',
   'previews/spo2-monitoring.jpg'
 ];

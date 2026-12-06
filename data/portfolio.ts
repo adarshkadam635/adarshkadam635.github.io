@@ -106,6 +106,66 @@ export const experiences = [
 
 export const projects = [
   {
+    id: 'mcs',
+    title: 'Manogeeta Consultancy Services',
+    category: 'Business Website / Consultancy',
+    period: 'Live website',
+    description:
+      'A business website for Manogeeta Consultancy Services, bringing its strategy, technology, and execution services together with the company story, team, work, and contact paths.',
+    tech: ['Business Website', 'Services', 'Company Profile', 'Responsive Design'],
+    features: ['Business and technology service overview', 'Company and team information', 'Selected work and contact paths'],
+    metrics: [],
+    flow: ['Home', 'Services', 'About and Team', 'Work', 'Contact'],
+    liveUrl: 'https://mcs-website-beryl.vercel.app/',
+    previewImage: '/previews/mcs.webp',
+    previewAlt: 'Manogeeta Consultancy Services homepage with a dark hero, bold typography, and a global network graphic'
+  },
+  {
+    id: 'mhow-organics',
+    title: 'Mhow Organics',
+    category: 'E-commerce Website',
+    period: 'Live website',
+    description:
+      'An e-commerce website for Mhow Organics, introducing its organic fertilizers and gardening products and linking visitors to a dedicated shop with product categories, wishlist, and cart.',
+    tech: ['E-commerce', 'Product Catalog', 'Gardening', 'Responsive Design'],
+    features: ['Organic product and gardening collections', 'Dedicated online shop', 'Product categories, wishlist, and cart'],
+    metrics: [],
+    flow: ['Homepage', 'Shop', 'Product Categories', 'Wishlist or Cart'],
+    liveUrl: 'https://mhoworganics.com/',
+    previewImage: '/previews/mhow-organics.webp',
+    previewAlt: 'Mhow Organics homepage showing its organic fertilizer and home gardening collections'
+  },
+  {
+    id: 'sink-in-it-solutions',
+    title: 'Sink In IT Solutions',
+    category: 'IT Services Website',
+    period: 'Live website',
+    description:
+      'A company website presenting Sink In IT Solutions and its web development, custom software, and IT consulting services, with project examples and clear ways to get in touch.',
+    tech: ['IT Services', 'Web Development', 'Software', 'Responsive Design'],
+    features: ['Service descriptions', 'Project examples', 'Company information and contact paths'],
+    metrics: [],
+    flow: ['Home', 'Services', 'Our Work', 'Contact'],
+    liveUrl: 'https://sink-in-it-solutions.vercel.app/',
+    previewImage: '/previews/sinkin.webp',
+    previewAlt: 'Sink In IT Solutions homepage with a light hero and dashboard illustration'
+  },
+  {
+    id: 'reinstate-labs',
+    title: 'Reinstate Labs',
+    category: 'Software & AI Agency Website',
+    period: 'Live website',
+    description:
+      'A services website for Reinstate Labs covering software, AI, cloud infrastructure, automation, and industry solutions, with work examples and a consultation path.',
+    tech: ['Software Services', 'AI & Automation', 'Cloud', 'Responsive Design'],
+    features: ['Industry-specific solution pages', 'Service and work overviews', 'Blog and contact paths'],
+    metrics: [],
+    flow: ['Home', 'Industries', 'Services', 'Our Work', 'Contact'],
+    liveUrl: 'https://reinstatelabs.in/',
+    previewImage: '/previews/reinstate-labs.webp',
+    previewAlt: 'Reinstate Labs homepage with a light background and software, AI, and automation headline'
+  },
+  {
     id: 'neural-metrics',
     title: 'Neural Metrics: Sentiment Analysis Lab',
     category: 'NLP / Model Evaluation',
