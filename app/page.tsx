@@ -1,99 +1,103 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import { Activity, ArrowDown, ArrowRight, ArrowUpRight, Bot, BrainCircuit, BriefcaseBusiness, Check, CheckCheck, ChevronDown, Code2, Copy, Database, Download, ExternalLink, Github, GraduationCap, HeartPulse, Layers3, Leaf, Linkedin, Mail, Menu, Moon, Mountain, Palette, Send, Sparkles, Sun, Terminal, X } from 'lucide-react';
-import SkillBadge from '@/components/SkillBadge';
-import { CaseStudies, ProfileOverview } from '@/components/PortfolioHighlights';
-import { capabilities, certifications, education, experiences, profile, projects, skills, skillContexts } from '@/data/portfolio';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Bookmark, BookOpen, BriefcaseBusiness, Check, Download, Github, Linkedin, Mail, MapPin, Search, UserRound, X } from 'lucide-react';
+import ShinyText from '@/components/react-bits/ShinyText/ShinyText';
+import { caseStudies, certifications, education, experiences, profile, projects, skills } from '@/data/portfolio';
 
-const themes = [
-  { id: 'moonlight', name: 'Moonlight', label: 'Dark · Anime', icon: Moon, image: '/art/moon-hero.webp', description: 'A little mystery. A lot of possibility.' },
-  { id: 'minimal', name: 'Minimal', label: 'Light · Modern', icon: Sun, image: '/adarsh.png', description: 'Clear thinking, with room to breathe.' },
-  { id: 'terminal', name: 'Terminal', label: 'Code · Create', icon: Terminal, image: '', description: 'For those who feel at home in the terminal.' },
-  { id: 'scenic', name: 'Scenic', label: 'Light · Adventure', icon: Mountain, image: '/art/scenic-hero.webp', description: 'A fresh perspective on what comes next.' }
-] as const;
-type Theme = typeof themes[number]['id'];
-const navLinks = ['Home', 'About', 'Projects', 'Experience', 'Skills', 'Contact'];
-const skillIcons = [Layers3, Code2, Activity, BriefcaseBusiness, BrainCircuit, Terminal];
+const uniqueCompanies = [...new Set(experiences.map((experience) => experience.company))];
+const firstName = profile.name.split(' ')[0];
+const resumeUrl = '/Adarsh_Kadam_Resume.pdf';
 
-function Reveal({ children, className = '', id }: { children: ReactNode; className?: string; delay?: number; id?: string }) {
-  return <div id={id} className={className}>{children}</div>;
+function ProjectCard({ project, index }: { project: (typeof projects)[number]; index: number }) {
+  const image = 'previewImage' in project ? project.previewImage : undefined;
+  const source = 'sourceUrl' in project ? project.sourceUrl : undefined;
+  return <article className={`showcase-card showcase-card-${index + 1}`} id={`project-${project.id}`}>
+    <div className="showcase-copy"><span className="project-meta">{project.category} <span>·</span> {project.period}</span><h3>{project.title}</h3><p>{project.description}</p><div className="project-tags">{project.tech.slice(0, 4).map((tech) => <span key={tech}>{tech}</span>)}</div><div className="showcase-links">{project.liveUrl && <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" aria-label={`View ${project.title} live project`}><ArrowUpRight size={19} /></a>}{source && <a href={source} target="_blank" rel="noopener noreferrer" aria-label={`View ${project.title} source code`}><Github size={18} /></a>}</div></div>
+    <div className="showcase-media">{image ? <Image src={image} alt={'previewAlt' in project && project.previewAlt ? project.previewAlt : `${project.title} preview`} fill sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 800px" unoptimized={image.endsWith('.svg')} /> : <div className="showcase-placeholder"><span>{project.title}</span></div>}</div>
+  </article>;
 }
-function Heading({ label, title, description }: { label: string; title: string; description?: string }) {
-  return <div className="section-heading"><span className="eyebrow"><Sparkles size={13} />{label}</span><h2>{title}</h2>{description && <p>{description}</p>}</div>;
-}
-function Assistant() {
-  const [question, setQuestion] = useState('');
-  const [answer, setAnswer] = useState('Curious about my work? Ask about my projects, experience, or the tools I use.');
-  const submit = (value: string) => {
-    const q = value.trim().toLowerCase();
-    if (!q) return;
-    const match = projects.find((p) => q.includes(p.title.toLowerCase()) || q.includes(p.id) || (p.id === 'neural-metrics' && (q.includes('neural metrics') || q.includes('sentiment'))));
-    setAnswer(match ? `${match.description} ${match.metrics.join('; ')}. ${match.liveUrl ?? ''}` : q.includes('project') ? projects.map((p) => p.title).join(', ') + '.' : q.includes('experience') ? experiences.map((e) => `${e.role} at ${e.company}`).join('; ') + '.' : q.includes('tool') || q.includes('stack') || q.includes('skill') ? `My toolkit includes ${skills['Web & Backend Development'].slice(0, 6).join(', ')}, ${skills['Machine Learning & Deep Learning'].slice(0, 4).join(', ')}, NumPy, SciPy, LangChain, and Vercel. I also build ERP, QMS, and PMS workflows.` : profile.summary);
-    setQuestion('');
-  };
-  return <div className="assistant-card panel"><div className="assistant-label"><Bot size={22} /><div><h3>Ask my portfolio</h3><p>A quick introduction, one question at a time.</p></div><span className="status-dot" /></div><p className="assistant-answer" role="status">{answer}</p><div className="suggestions">{['My projects', 'My experience', 'My tech stack'].map((q) => <button key={q} onClick={() => submit(q)}>{q}<ArrowUpRight size={12} /></button>)}</div><form onSubmit={(e) => { e.preventDefault(); submit(question); }} className="assistant-input"><input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What would you like to know?" aria-label="Ask about Adarsh's portfolio" /><button className="icon-button primary" aria-label="Send question" disabled={!question.trim()}><Send size={17} /></button></form></div>;
-}
+
 export default function Home() {
-  const [theme, setTheme] = useState<Theme>('moonlight');
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [themeOpen, setThemeOpen] = useState(false);
-  const [active, setActive] = useState('Home');
-  const [copied, setCopied] = useState(false);
-  const themePanel = useRef<HTMLDivElement>(null);
-  const themeTrigger = useRef<HTMLButtonElement>(null);
-  const themeTabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [activeTab, setActiveTab] = useState<'portfolio' | 'case-studies'>('portfolio');
+  const searchRef = useRef<HTMLDivElement>(null);
+  const modalCloseRef = useRef<HTMLButtonElement>(null);
+  const profileTriggerRef = useRef<HTMLElement | null>(null);
+  const searchResults = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return projects;
+    return projects.filter((project) => `${project.title} ${project.description} ${project.category} ${project.tech.join(' ')}`.toLowerCase().includes(term));
+  }, [query]);
+
   useEffect(() => {
-    try { const saved = localStorage.getItem('adarsh-portfolio-theme'); if (themes.some((t) => t.id === saved)) setTheme(saved as Theme); } catch { /* Storage can be unavailable. */ }
-    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => { if (entry.isIntersecting) setActive(entry.target.id.charAt(0).toUpperCase() + entry.target.id.slice(1)); }), { rootMargin: '-15% 0px -60% 0px' });
-    navLinks.forEach((link) => { const node = document.getElementById(link.toLowerCase()); if (node) observer.observe(node); });
-    return () => { observer.disconnect(); if (copyTimer.current) clearTimeout(copyTimer.current); };
+    try { setSaved(localStorage.getItem('adarsh-portfolio-saved') === 'true'); } catch { /* Storage may be unavailable. */ }
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') { setProfileOpen(false); setSearchOpen(false); setMobileSearchOpen(false); } };
+    const onPointerDown = (event: PointerEvent) => { if (!searchRef.current?.contains(event.target as Node) && !(event.target as Element).closest('.mobile-search-trigger')) { setSearchOpen(false); setMobileSearchOpen(false); } };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => { document.removeEventListener('keydown', onKeyDown); document.removeEventListener('pointerdown', onPointerDown); };
   }, []);
-  useEffect(() => { document.documentElement.style.colorScheme = theme === 'minimal' || theme === 'scenic' ? 'light' : 'dark'; document.documentElement.dataset.theme = theme; }, [theme]);
+
   useEffect(() => {
-    if (!themeOpen) return;
-    themeTabs.current[themes.findIndex((t) => t.id === theme)]?.focus();
-    const close = (e: PointerEvent) => { if (!themePanel.current?.contains(e.target as Node) && !themeTrigger.current?.contains(e.target as Node)) setThemeOpen(false); };
-    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') { setThemeOpen(false); themeTrigger.current?.focus(); } };
-    document.addEventListener('pointerdown', close); document.addEventListener('keydown', escape);
-    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', escape); };
-  }, [themeOpen]);
-  const chooseTheme = (value: Theme) => { setTheme(value); try { localStorage.setItem('adarsh-portfolio-theme', value); } catch { /* The theme works without storage. */ } };
-  const copyEmail = async () => { try { await navigator.clipboard.writeText(profile.contact.email); setCopied(true); copyTimer.current = setTimeout(() => setCopied(false), 2500); } catch { window.location.href = `mailto:${profile.contact.email}`; } };
-  return <div className="portfolio" data-theme={theme}>
-    <a className="skip-link" href="#about">Skip to content</a>
-    <header className="site-header"><div className="shell header-inner">
-      <a href="#home" className="brand" aria-label="Adarsh Kadam home"><span className="brand-mark">AK<span>.</span></span><span>Adarsh Kadam</span></a>
-      <nav className={`nav-links ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">{navLinks.map((link) => <a href={`#${link.toLowerCase()}`} key={link} aria-current={active === link ? 'location' : undefined} onClick={() => setMenuOpen(false)}>{link}</a>)}</nav>
-      <div className="header-actions"><button ref={themeTrigger} className="theme-trigger" onClick={() => setThemeOpen(!themeOpen)} aria-expanded={themeOpen} aria-controls="theme-menu"><Palette size={17} /><span>Themes</span><ChevronDown size={13} /></button><a href="#contact" className="button primary header-cta">Let’s talk<ArrowUpRight size={15} /></a><button className="icon-button mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen}>{menuOpen ? <X size={21} /> : <Menu size={21} />}</button></div>
-      {themeOpen && <div ref={themePanel} className="theme-popover" id="theme-menu"><div className="popover-heading"><Palette size={17} /><div><strong>Same me. Different universe.</strong><p>Pick a theme. Make yourself at home.</p></div></div><div role="radiogroup" aria-label="Portfolio theme" className="theme-tabs">{themes.map((t, i) => <button ref={(el) => { themeTabs.current[i] = el; }} role="radio" aria-checked={theme === t.id} aria-controls="portfolio-content" id={`theme-tab-${t.id}`} tabIndex={theme === t.id ? 0 : -1} key={t.id} onClick={() => chooseTheme(t.id)} onKeyDown={(e) => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { e.preventDefault(); const next = e.key === 'Home' ? 0 : e.key === 'End' ? themes.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + themes.length) % themes.length; chooseTheme(themes[next].id); themeTabs.current[next]?.focus(); } }}><t.icon size={19} /><span>{t.name}</span>{theme === t.id && <Check size={14} />}</button>)}</div><a href="#themes" onClick={() => setThemeOpen(false)}>Explore all themes<ArrowRight size={13} /></a></div>}
-    </div></header>
-    <main id="portfolio-content">
-      <section id="home" className="hero">
-        {(theme === 'moonlight' || theme === 'scenic') && <div className="hero-art" key={theme}><Image src={theme === 'moonlight' ? '/art/moon-hero.webp' : '/art/scenic-hero.webp'} alt="" fill preload sizes="100vw" className="hero-background" /><div className="hero-shade" /></div>}
-        <div className="shell hero-inner"><div className="hero-copy">
-          <span className="hello"><span className="status-dot" />Hey, I’m Adarsh</span><p className="hero-kicker">A CURIOUS MIND. A BUILDER AT HEART.</p>
-          <h1>Adarsh <span>Kadam</span></h1><p className="hero-role">AI/ML Engineer <span>/</span> GenAI Builder <span>/</span> Full-Stack Enthusiast</p><p className="hero-description">I build AI-powered, real-world solutions at the intersection of machine learning, generative AI, and web development.</p>
-          <div className="hero-buttons"><a href="#projects" className="button primary">Explore my work<ArrowUpRight size={17} /></a><a href={profile.contact.github} target="_blank" rel="noopener noreferrer" className="button secondary"><Github size={17} />GitHub<ExternalLink size={12} /></a></div>
-          <div className="hero-socials"><a href={profile.contact.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in a new tab)"><Linkedin size={19} /></a><a href={profile.contact.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub (opens in a new tab)"><Github size={19} /></a><a href={`mailto:${profile.contact.email}`} aria-label="Email Adarsh"><Mail size={19} /></a><span className="social-divider" /><span>Let’s build something meaningful.</span></div>
-        </div>
-        {theme === 'minimal' && <div className="minimal-portrait"><Image src="/adarsh.png" alt="Adarsh Kadam" fill sizes="(max-width: 560px) 1px, (min-width: 900px) 420px, 40vw" loading="eager" fetchPriority="high" /><span className="portrait-caption"><Sparkles size={17} />Human curiosity. Artificial intelligence.</span></div>}
-        {theme === 'terminal' && <div className="terminal-window"><div className="terminal-bar"><span /><span /><span /><p>adarsh@portfolio: ~</p></div><div className="terminal-code"><p><span>$</span> whoami</p><p>Adarsh Kadam</p><br /><p><span>$</span> cat profile.json</p><pre>{JSON.stringify({ role: 'AI Engineer', focus: ['Generative AI', 'Agentic AI', 'RAG'], mindset: 'Always building. Always learning.', status: 'Open to collaboration' }, null, 2)}</pre><br /><p><span>$</span> let’s build something<span className="terminal-cursor">_</span></p></div></div>}
-        </div><a href="#about" className="scroll-cue"><span>SCROLL TO EXPLORE</span><ArrowDown size={15} /></a><span className="hero-edition">PORTFOLIO / 2026</span>
-      </section>
-      <div className="shell"><Reveal className="stats-bar">{[{ icon: Code2, value: `${projects.length.toString().padStart(2, '0')}`, label: 'Featured projects' }, { icon: BriefcaseBusiness, value: `${experiences.length.toString().padStart(2, '0')}`, label: 'Professional experiences' }, { icon: Leaf, value: '94.5%', label: 'Plant classification accuracy' }, { icon: BrainCircuit, value: '06', label: 'AI capability areas' }].map((s) => <div key={s.label} className="stat"><s.icon size={25} /><div><strong>{s.value}</strong><span>{s.label}</span></div></div>)}</Reveal></div>
-      <section className="shell section about-section" id="about"><Reveal className="about-visual"><div className="studio-frame"><Image src="/art/developer-studio.webp" alt="Anime illustration of a developer coding in a cozy studio overlooking a sunset city" fill sizes="(min-width: 900px) 530px, 100vw" className="studio-image" /></div><div className="photo-badge"><Image src="/adarsh.png" alt="Adarsh Kadam" width={54} height={54} /><div><strong>Adarsh Kadam</strong><span>Engineer by training. Builder by instinct.</span></div><span className="status-dot" /></div></Reveal><Reveal className="about-copy"><span className="eyebrow"><Sparkles size={13} />A little about me</span><h2>Building AI solutions<br />for <span>real-world impact.</span></h2><p>I’m an AI Engineer and Computer Science graduate from Lovely Professional University. I turn complex problems into practical systems, from intelligent agents to deep learning applications.</p><p>My favorite part? Connecting the dots between a promising idea and something people can actually use.</p><div className="tag-row">{['Generative AI', 'Machine Learning', 'Agentic AI', 'Full Stack'].map((s) => <span className="tag" key={s}>{s}</span>)}</div><a href="/Adarsh_Kadam_Resume.pdf" download className="button secondary">A little more about me<Download size={15} /></a></Reveal></section>
-      <ProfileOverview />
-      <section className="shell section" id="projects"><Reveal className="section-header-row"><Heading label="Selected work" title="Ideas, brought to life." description="A few things I’ve built with curiosity, code, and a purpose." /><a href={profile.contact.github} target="_blank" rel="noopener noreferrer" className="text-link">More on GitHub<ArrowUpRight size={15} /></a></Reveal><nav className="work-switch" aria-label="Explore work"><a href="#projects">Portfolio</a><a href="#case-studies">Case studies<ArrowUpRight size={14} /></a></nav><div className="project-grid">{projects.map((project, i) => <Reveal key={project.id} delay={i * 0.09} className="project-card panel"><div className={`project-image ${project.id === 'smartrag' ? 'rag-visual' : ''}`}>{project.previewImage ? <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${project.title} live site`}><Image src={project.previewImage} alt={project.previewAlt ?? `${project.title} website preview`} fill sizes="(min-width: 1000px) 370px, (min-width: 650px) 50vw, 100vw" className="project-screenshot" /><span className="preview-open"><ExternalLink size={16} /></span></a> : <><HeartPulse size={70} strokeWidth={1} /><span>KNOWLEDGE → CLARITY</span><div className="rag-nodes"><Database size={17} /><span /><BrainCircuit size={22} /><span /><HeartPulse size={17} /></div></>}<span className="project-category">{project.category}</span></div><div className="project-content"><div className="project-number">PROJECT / 0{i + 1}</div><h3>{project.title}</h3><p>{project.description}</p>{project.metrics.length > 0 && <ul className="project-metrics" aria-label={`${project.title} performance`}>{project.metrics.map((metric) => <li key={metric}>{metric}</li>)}</ul>}<div className="tag-row">{project.tech.slice(0, 4).map((t) => <span className="tag" key={t}>{t}</span>)}</div><div className="project-footer">{project.liveUrl ? <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="text-link">View live site<ArrowUpRight size={16} /></a> : <a href={profile.contact.github} target="_blank" rel="noopener noreferrer" className="text-link">GitHub profile<Github size={15} /></a>}<details><summary>Details<ChevronDown size={13} /></summary><div className="project-details"><strong>Technology stack</strong><p>{project.tech.join(', ')}</p><strong>How it works</strong><p>{project.flow.join(' → ')}</p><ul>{project.features.map((f) => <li key={f}>{f}</li>)}</ul>{project.evaluation && <section className="project-evaluation" aria-label="Model performance and training details"><h4>Model performance</h4><ul>{project.evaluation.metrics.map((metric) => <li key={metric}>{metric}</li>)}</ul><p>{project.evaluation.training}</p><p>{project.evaluation.methodology}</p><h4>Dataset partitions</h4>{project.evaluation.splits.map((split) => <p key={split.name}><strong>{split.name}: {split.windows} windows</strong><br />Records: {split.records}</p>)}<div className="project-table-wrap"><table><caption>Confusion matrix: actual vs. predicted</caption><thead><tr><th scope="col">Actual</th><th scope="col">Predicted normal</th><th scope="col">Predicted abnormal</th></tr></thead><tbody>{project.evaluation.confusionMatrix.map((row) => <tr key={row.actual}><th scope="row">{row.actual}</th><td>{row.normal.toLocaleString('en-US')}</td><td>{row.abnormal.toLocaleString('en-US')}</td></tr>)}</tbody></table></div></section>}{'sourceUrl' in project && <a href={project.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-link">View source code<Github size={15} /></a>}{project.note && <p>{project.note}</p>}</div></details></div></div></Reveal>)}</div></section>
-      <CaseStudies />
-      <section className="section experience-section" id="experience"><div className="shell experience-layout"><Reveal><Heading label="The journey so far" title="Learning by building." description="Real problems, thoughtful solutions, and a little more experience with every project." /><a href="/Adarsh_Kadam_Resume.pdf" download className="text-link">Download my résumé<Download size={15} /></a></Reveal><div className="timeline">{experiences.map((exp, i) => <Reveal className="timeline-item" key={`${exp.company}-${exp.role}`} delay={i * 0.1}><span className="timeline-dot" /><div className="experience-top"><span className="eyebrow">{exp.company}</span><span className="period">{exp.period}</span></div><h3>{exp.role}</h3><span className="period">{exp.employmentType} ? {exp.location}</span><p>{exp.bullets[0]}</p><ul>{exp.bullets.slice(1, 3).map((b) => <li key={b}>{b}</li>)}</ul><div className="tag-row">{exp.tech.slice(0, 5).map((t) => <span className="tag" key={t}>{t}</span>)}</div></Reveal>)}</div></div></section>
-      <section className="shell section" id="skills"><Reveal><Heading label="My toolkit" title="The tools behind the ideas." description="The technologies and skills behind my ML applications, enterprise workflows, and AI engineering work." /></Reveal><div className="skill-grid">{Object.entries(skills).map(([name, items], i) => { const Icon = skillIcons[i]; return <Reveal key={name} delay={(i % 3) * 0.06} className="skill-card panel"><Icon size={24} /><h3>{name}</h3><p className="skill-context">{skillContexts[name as keyof typeof skills]}</p><ul className="skill-badges" aria-label={`${name} skills`}>{items.map((item) => <SkillBadge name={item} key={item} />)}</ul></Reveal>; })}</div><Reveal className="capability-strip">{capabilities.map((c) => <span key={c.number}><Check size={14} />{c.title}</span>)}</Reveal></section>
-      <section className="shell section learning-section" id="education"><Reveal className="education-card panel"><GraduationCap size={27} /><span className="eyebrow">The foundation</span><h3>{education.degree}</h3><p>{education.field}</p><strong>{education.institution}</strong><span className="period">{education.period} · {education.location}</span><div className="tag-row">{education.specialization.map((s) => <span className="tag" key={s}>{s}</span>)}</div></Reveal><Reveal className="certifications" id="certifications"><span className="eyebrow">Never stop learning</span><h2>Curiosity is a practice.</h2><div>{certifications.map((c) => <div className="certification" key={c}><CheckCheck size={18} /><span>{c}</span></div>)}</div></Reveal></section>
-      <section className="shell section themes-section" id="themes"><Reveal><Heading label="Make yourself at home" title="One portfolio. Four different worlds." description="Choose a mood. The entire experience changes with you." /></Reveal><div className="theme-gallery">{themes.map((t) => <button key={t.id} onClick={() => chooseTheme(t.id)} aria-pressed={theme === t.id} className={`theme-card ${theme === t.id ? 'selected' : ''}`}><div className={`theme-thumb thumb-${t.id}`}>{t.image ? <Image src={t.image} alt="" fill sizes="(min-width: 900px) 270px, 50vw" /> : <div className="mini-terminal"><Terminal size={30} /><span>$ hello, world<span className="terminal-cursor">_</span></span></div>}<span className="theme-selected"><Check size={15} /></span></div><div className="theme-card-label"><t.icon size={17} /><strong>{t.name}</strong><span>{t.label}</span></div><p>{t.description}</p></button>)}</div><p className="theme-note" role="status"><Check size={13} />{themes.find((t) => t.id === theme)?.name} theme selected.</p></section>
-      <section className="section contact-section" id="contact"><div className="shell contact-grid"><Reveal><span className="eyebrow"><span className="status-dot" />Open to conversations</span><h2>Great things start<br />with a <span>hello.</span></h2><p>Have an idea, an interesting challenge, or just want to talk about AI? I’d love to hear from you.</p><a href={`mailto:${profile.contact.email}`} className="button primary">Let’s build something<ArrowUpRight size={17} /></a><div className="email-row"><a href={`mailto:${profile.contact.email}`}>{profile.contact.email}</a><button className="icon-button" onClick={copyEmail} aria-label={copied ? 'Email copied' : 'Copy email address'}>{copied ? <Check size={16} /> : <Copy size={16} />}</button><span className="copy-status" role="status">{copied ? 'Copied!' : ''}</span></div><div className="contact-socials"><a href={profile.contact.linkedin} target="_blank" rel="noopener noreferrer"><Linkedin size={17} />LinkedIn<ArrowUpRight size={13} /></a><a href={profile.contact.github} target="_blank" rel="noopener noreferrer"><Github size={17} />GitHub<ArrowUpRight size={13} /></a></div></Reveal><Reveal><Assistant /></Reveal></div></section>
-    </main><footer className="shell footer"><a href="#home" className="brand"><span className="brand-mark">AK<span>.</span></span><span>Thoughtfully built. Always evolving.</span></a><p>© 2026 Adarsh Kadam</p><a href="#home" className="text-link">Back to top<ArrowUpRight size={14} /></a></footer>
+    document.body.style.overflow = profileOpen ? 'hidden' : '';
+    if (profileOpen) modalCloseRef.current?.focus();
+    else profileTriggerRef.current?.focus();
+    const trapFocus = (event: KeyboardEvent) => {
+      if (!profileOpen || event.key !== 'Tab') return;
+      const items = modalCloseRef.current?.closest('[role="dialog"]')?.querySelectorAll<HTMLElement>('button, a[href]');
+      if (!items?.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', trapFocus);
+    return () => { document.body.style.overflow = ''; document.removeEventListener('keydown', trapFocus); };
+  }, [profileOpen]);
+
+  const toggleSaved = () => { const next = !saved; setSaved(next); try { localStorage.setItem('adarsh-portfolio-saved', String(next)); } catch { /* Save only lasts for this visit. */ } };
+  const openProfile = () => { profileTriggerRef.current = document.activeElement as HTMLElement; setProfileOpen(true); };
+  const openProject = () => { setSearchOpen(false); setMobileSearchOpen(false); setQuery(''); setActiveTab('portfolio'); };
+
+  return <div className="directory-page">
+    <a className="skip-link" href="#portfolio">Skip to portfolio</a>
+    <header className="directory-header">
+      <a className="directory-brand" href="#portfolio" aria-label="Adarsh Kadam portfolio home"><span className="directory-brand-mark">AK<span>.</span></span><span>ADARSH<br />KADAM</span></a>
+      <div className={`header-search ${mobileSearchOpen ? 'mobile-search-open' : ''}`} ref={searchRef}>
+        <Search size={20} aria-hidden="true" /><input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setSearchOpen(true); }} onFocus={() => setSearchOpen(true)} placeholder="Search projects or skills" aria-label="Search projects or skills" aria-expanded={searchOpen} aria-controls="project-search-results" />
+        {searchOpen && <div className="search-results" id="project-search-results"><p>{query.trim() ? `${searchResults.length} matching projects` : 'Explore projects'}</p>{searchResults.length ? searchResults.map((project) => <a key={project.id} href={`#project-${project.id}`} onClick={openProject}><span>{project.title}</span><ArrowUpRight size={15} /></a>) : <span className="no-results">No projects found. Try a skill such as Python or AI.</span>}</div>}
+      </div>
+      <div className="directory-header-actions"><button className="mobile-search-trigger" type="button" aria-label={mobileSearchOpen ? 'Close search' : 'Open search'} aria-expanded={mobileSearchOpen} onClick={() => { setMobileSearchOpen(!mobileSearchOpen); setSearchOpen(!mobileSearchOpen); }}><Search size={20} /></button><a className="header-resume" href={resumeUrl} download>Download résumé <Download size={15} /></a><a className="header-github" href={profile.contact.github} target="_blank" rel="noopener noreferrer">GitHub <ArrowUpRight size={15} /></a></div>
+    </header>
+
+    <aside className="profile-sidebar" aria-label="Profile navigation">
+      <div className="sidebar-person"><Image src="/adarsh.png" alt="Adarsh Kadam" width={120} height={120} priority /><h2>{profile.name}</h2><p>AI Engineer &amp; ML Builder</p><span className="sidebar-location"><MapPin size={15} fill="currentColor" />India</span><div className="sidebar-experience"><span>Experience includes:</span><strong>{uniqueCompanies.join(' · ')}</strong><small>AI development since 2025</small></div></div>
+      <div className="sidebar-actions"><a href={`mailto:${profile.contact.email}`} className="message-button"><Mail size={21} />Message</a><button type="button" className={`save-button ${saved ? 'is-saved' : ''}`} onClick={toggleSaved} aria-label={saved ? 'Remove saved portfolio' : 'Save this portfolio'} aria-pressed={saved}>{saved ? <Check size={21} /> : <Bookmark size={20} />}</button></div>
+      <nav className="sidebar-nav" aria-label="Portfolio sections"><button type="button" onClick={openProfile}><UserRound size={22} />Profile</button><a href="#portfolio" className={activeTab === 'portfolio' ? 'active' : ''} onClick={() => setActiveTab('portfolio')}><BriefcaseBusiness size={21} />Portfolio</a><a href="#case-studies" className={activeTab === 'case-studies' ? 'active' : ''} onClick={() => setActiveTab('case-studies')}><BookOpen size={22} />Case studies</a></nav>
+      <div className="sidebar-footer"><a href={profile.contact.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><Linkedin size={18} /></a><a href={profile.contact.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub"><Github size={18} /></a><a href={`mailto:${profile.contact.email}`} aria-label="Email"><Mail size={18} /></a></div>
+    </aside>
+
+    <main className="portfolio-main" id="portfolio">
+      <nav className="mobile-tabs" aria-label="Portfolio sections"><button type="button" onClick={openProfile}>Profile</button><a href="#portfolio" className={activeTab === 'portfolio' ? 'active' : ''} onClick={() => setActiveTab('portfolio')}>Portfolio</a><a href="#case-studies" className={activeTab === 'case-studies' ? 'active' : ''} onClick={() => setActiveTab('case-studies')}>Case studies</a></nav>
+      <section className="intro-section" aria-labelledby="intro-title"><div className="intro-orb" aria-hidden="true" /><div className="intro-lines" aria-hidden="true" /><nav className="intro-nav" aria-label="In-page navigation"><a className="intro-monogram" href="#portfolio" aria-label="Back to top">AK</a><span aria-hidden="true" /><a href="#work">Work</a><a href="#about">About me</a><a href="#contact">Contact</a><a href={resumeUrl} download>Resume ↗</a></nav><div className="intro-portrait"><Image src="/adarsh.png" alt="" fill sizes="120px" /></div><div className="intro-content"><p className="intro-eyebrow"><ShinyText text="AI ENGINEER · BUILDER" color="#c2aeb4" shineColor="#ffffff" speed={3} /></p><h1 id="intro-title">Hi there,<br />I am {firstName}</h1><p>{profile.positioning} I build practical AI applications, from intelligent agents to machine learning systems.</p><a className="intro-cta" href="#contact">Get in touch <ArrowUpRight size={18} /></a></div><a className="intro-scroll" href="#work">Scroll to explore <ArrowDown size={15} /></a></section>
+
+      <section className="content-section work-section" id="work"><div className="section-header"><span>01 / SELECTED WORK</span><h2>A few things I&apos;ve built</h2><p>Real projects across AI, enterprise software, and applied machine learning.</p></div><div className="showcase-grid">{projects.map((project, index) => <ProjectCard key={project.id} project={project} index={index} />)}</div></section>
+
+      <section className="content-section case-section" id="case-studies"><div className="section-header"><span>02 / CASE STUDIES</span><h2>Behind the work</h2><p>The challenge, the approach, and the outcome.</p></div><div className="case-grid">{caseStudies.map((study, index) => { const project = projects.find((item) => item.id === study.projectId); if (!project) return null; return <article className="case-card" key={study.projectId}><span>0{index + 1} / {project.category}</span><h3>{project.title}</h3><dl><div><dt>Challenge</dt><dd>{study.challenge}</dd></div><div><dt>Approach</dt><dd>{study.approach}</dd></div><div><dt>Outcome</dt><dd>{study.outcome}</dd></div></dl>{project.liveUrl && <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">Explore project <ArrowUpRight size={18} /></a>}</article>; })}</div></section>
+
+      <section className="content-section about-section" id="about"><div className="section-header"><span>03 / ABOUT ME</span><h2>A bit about me</h2></div><div className="about-grid"><article className="about-card about-context"><h3>Some context</h3><p>I&apos;m an AI Engineer and Computer Science graduate from Lovely Professional University. I turn complex problems into practical systems, from intelligent agents to deep learning applications.</p><p>My favorite part is connecting a promising idea to something people can actually use.</p></article><div className="about-photo"><Image src="/adarsh.png" alt="Adarsh Kadam portrait" fill sizes="(max-width: 700px) 100vw, 330px" /></div><article className="about-card education-card"><h3>Education</h3><span>{education.period}</span><strong>{education.degree}</strong><p>{education.field}<br />{education.institution}</p></article><article className="about-card experience-card"><div className="card-heading"><h3>Work experience</h3><a href={resumeUrl} download>Résumé <ArrowUpRight size={17} /></a></div><div className="experience-list">{experiences.map((experience) => <div key={`${experience.company}-${experience.role}`}><span>{experience.period}</span><strong>{experience.role}</strong><p>{experience.company} · {experience.employmentType}</p></div>)}</div></article></div></section>
+
+      <section className="content-section skills-section" id="skills"><div className="section-header"><span>04 / TOOLKIT</span><h2>What I work with</h2></div><div className="skills-grid">{Object.entries(skills).map(([category, items]) => <article key={category} className="skill-group"><h3>{category}</h3><div>{items.slice(0, 8).map((item) => <span key={item}>{item}</span>)}</div></article>)}</div><div className="certifications"><h3>Continuing to learn</h3><ul>{certifications.slice(0, 4).map((item) => <li key={item}>{item}</li>)}</ul></div></section>
+
+      <section className="contact-section" id="contact"><div className="contact-orb" aria-hidden="true" /><span>05 / LET&apos;S CONNECT</span><h2>Your turn. Say hello.</h2><p>Have an interesting challenge, a collaboration in mind, or just want to talk about AI?</p><div className="contact-actions"><a href={profile.contact.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><Linkedin size={24} /></a><a className="contact-email" href={`mailto:${profile.contact.email}`}>Email me <ArrowRight size={18} /></a><a href={profile.contact.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub"><Github size={24} /></a></div><a className="contact-address" href={`mailto:${profile.contact.email}`}>{profile.contact.email}</a><small>© {new Date().getFullYear()} {profile.name}</small></section>
+    </main>
+
+    {profileOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setProfileOpen(false); }}><section className="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title"><button ref={modalCloseRef} className="modal-close" type="button" onClick={() => setProfileOpen(false)} aria-label="Close profile"><X size={22} /></button><div className="modal-pattern" aria-hidden="true" /><div className="modal-content"><Image src="/adarsh.png" alt="Adarsh Kadam" width={120} height={120} /><h2 id="profile-dialog-title">{profile.name}</h2><p className="modal-handle">@adarshkadam635 · <MapPin size={14} /> India</p><h3>About</h3><p>{profile.summary} {profile.summary2}</p><h3>Experience includes</h3><p>{uniqueCompanies.join(' · ')} — {experiences.map((experience) => experience.role).join(' and ')}</p><a href={resumeUrl} download>Download résumé <ArrowUpRight size={17} /></a></div></section></div>}
   </div>;
 }
